@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "System users (Learners, Mentors, Employers, Admins)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["learner", "employer", "admin", "trainer"] },
+        "photoURL": { "type": "string" },
+        "county": { "type": "string" },
+        "gender": { "type": "string", "enum": ["male", "female", "other"] },
+        "isProfileComplete": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Class": {
+      "title": "Class",
+      "description": "Scheduled training sessions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "courseId": { "type": "string" },
+        "trainerId": { "type": "string" },
+        "title": { "type": "string" },
+        "skillingInstitution": { "type": "string", "enum": ["Digital Hub", "University", "Collaborator", "TVET"] },
+        "deliveryMode": { "type": "string", "enum": ["Virtual", "In-person"] },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "capacity": { "type": "integer" },
+        "enrolledLearners": { "type": "array", "items": { "type": "string" } },
+        "attendance": { "type": "object", "description": "Map of learnerId to attendance status or count" },
+        "status": { "type": "string", "enum": ["upcoming", "started", "completed", "deprecated"] }
+      },
+      "required": ["courseId", "trainerId", "title", "startTime", "endTime", "skillingInstitution", "deliveryMode", "capacity"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Tasks for learners to complete",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "courseId": { "type": "string" },
+        "trainerId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dueDate": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "trainerId", "title"]
+    },
+    "Test": {
+      "title": "Test",
+      "description": "Assessments for learners",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "courseId": { "type": "string" },
+        "trainerId": { "type": "string" },
+        "title": { "type": "string" },
+        "questions": { "type": "array", "items": { "type": "object" } },
+        "durationMinutes": { "type": "integer" }
+      },
+      "required": ["courseId", "trainerId", "title"]
+    },
+    "LearnerProfile": {
+      "title": "Learner Profile",
+      "description": "Detailed profile for learners including skilling progress",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "skillingLevel": { "type": "string", "enum": ["basic", "intermediate", "advanced"] },
+        "modulesCompleted": { "type": "array", "items": { "type": "string" } },
+        "mentorshipOptIn": { "type": "boolean" },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "interests": { "type": "array", "items": { "type": "string" } },
+        "certifications": { "type": "array", "items": { "type": "object" } },
+        "yearsOfExperience": { "type": "integer" },
+        "placementStatus": { "type": "string", "enum": ["searching", "placed", "internship"] },
+        "employerId": { "type": "string" },
+        "points": { "type": "integer", "description": "Gamification points" },
+        "badges": { "type": "array", "items": { "type": "object" }, "description": "Earned badges" },
+        "streak": { "type": "integer", "description": "Current activity streak in days" },
+        "lastActivityDate": { "type": "string", "format": "date", "description": "Last date the user was active" }
+      },
+      "required": ["uid", "skillingLevel"]
+    },
+    "GamificationConfig": {
+      "title": "Gamification Config",
+      "description": "Configuration for points and badges",
+      "type": "object",
+      "properties": {
+        "pointsPerModule": { "type": "integer" },
+        "pointsPerQuiz": { "type": "integer" },
+        "pointsPerMentorship": { "type": "integer" },
+        "badges": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "MentorProfile": {
+      "title": "Mentor Profile",
+      "description": "Detailed profile for mentors",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "expertise": { "type": "array", "items": { "type": "string" } },
+        "bio": { "type": "string" },
+        "yearsOfExperience": { "type": "integer" },
+        "availability": { "type": "string" }
+      },
+      "required": ["uid"]
+    },
+    "EmployerProfile": {
+      "title": "Employer Profile",
+      "description": "Detailed profile for employers",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "companyName": { "type": "string" },
+        "industry": { "type": "string" },
+        "website": { "type": "string" },
+        "description": { "type": "string" }
+      },
+      "required": ["uid"]
+    },
+    "Review": {
+      "title": "Mentor Review",
+      "description": "Feedback provided by mentors to learners",
+      "type": "object",
+      "properties": {
+        "mentorId": { "type": "string" },
+        "learnerId": { "type": "string" },
+        "feedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mentorId", "learnerId", "feedback"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Digital skilling modules",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "moduleType": { "type": "string", "enum": ["basic", "intermediate", "advanced"] },
+        "content": { "type": "string" },
+        "instructorId": { "type": "string" }
+      },
+      "required": ["title", "moduleType"]
+    },
+    "Job": {
+      "title": "Job Posting",
+      "description": "Opportunities posted by employers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "employerId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "requiredSkills": { "type": "array", "items": { "type": "string" } },
+        "requiredCertifications": { "type": "array", "items": { "type": "string" } },
+        "yearsOfExperienceRequired": { "type": "integer" },
+        "skillingLevelRequired": { "type": "string" },
+        "jobType": { "type": "string", "enum": ["on-site", "remote", "hybrid", "internship", "contract"] },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employerId", "title", "skillingLevelRequired"]
+    },
+    "Survey": {
+      "title": "Survey",
+      "description": "Evaluation surveys (pre-training, post-mentorship, tracer)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string", "enum": ["pre-training", "post-mentorship", "tracer"] },
+        "questions": { "type": "array", "items": { "type": "object" } },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["title", "type"]
+    },
+    "SurveyResponse": {
+      "title": "Survey Response",
+      "description": "Responses from learners",
+      "type": "object",
+      "properties": {
+        "surveyId": { "type": "string" },
+        "learnerId": { "type": "string" },
+        "answers": { "type": "object" },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["surveyId", "learnerId"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Issued certificates for learners",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "learnerId": { "type": "string" },
+        "courseId": { "type": "string" },
+        "classId": { "type": "string" },
+        "issuedBy": { "type": "string" },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "certificateNumber": { "type": "string" }
+      },
+      "required": ["learnerId", "courseId", "issuedBy", "issuedAt"]
+    },
+    "Mentorship": {
+      "title": "Mentorship",
+      "description": "Connection between a mentor and a mentee",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "mentorId": { "type": "string" },
+        "menteeId": { "type": "string" },
+        "status": { "type": "string", "enum": ["requested", "active", "completed", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "mentorName": { "type": "string" },
+        "menteeName": { "type": "string" }
+      },
+      "required": ["mentorId", "menteeId", "status", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "System notifications for users",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["job_match", "class_reminder", "system"] },
+        "relatedId": { "type": "string", "description": "ID of the related entity (e.g., jobId)" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "type", "read", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Communication between mentor and mentee",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "mentorshipId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mentorshipId", "senderId", "receiverId", "content", "createdAt"]
+    },
+    "JobApplication": {
+      "title": "Job Application",
+      "description": "Applications submitted by learners to job postings",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "jobId": { "type": "string" },
+        "learnerId": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "employerName": { "type": "string" },
+        "status": { "type": "string", "enum": ["Applied", "Under Review", "Interviewing", "Offered", "Rejected"] },
+        "appliedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jobId", "learnerId", "jobTitle", "employerName", "status", "appliedAt"]
+    },
+    "Metadata": {
+      "title": "Metadata",
+      "description": "System metadata and configurations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "User", "description": "User accounts" },
+    "/learnerProfiles/{uid}": { "schema": "LearnerProfile", "description": "Learner specific data" },
+    "/mentorProfiles/{uid}": { "schema": "MentorProfile", "description": "Mentor specific data" },
+    "/employerProfiles/{uid}": { "schema": "EmployerProfile", "description": "Employer specific data" },
+    "/courses/{courseId}": { "schema": "Course", "description": "Available courses" },
+    "/jobs/{jobId}": { "schema": "Job", "description": "Job postings" },
+    "/reviews/{reviewId}": { "schema": "Review", "description": "Mentor feedback reviews" },
+    "/surveys/{surveyId}": { "schema": "Survey", "description": "Evaluation surveys" },
+    "/surveyResponses/{responseId}": { "schema": "SurveyResponse", "description": "Learner survey responses" },
+    "/classes/{classId}": { "schema": "Class", "description": "Scheduled training sessions" },
+    "/assignments/{assignmentId}": { "schema": "Assignment", "description": "Tasks for learners" },
+    "/tests/{testId}": { "schema": "Test", "description": "Assessments for learners" },
+    "/certificates/{certificateId}": { "schema": "Certificate", "description": "Issued certificates" },
+    "/mentorships/{mentorshipId}": { "schema": "Mentorship", "description": "Mentorship connections" },
+    "/notifications/{notificationId}": { "schema": "Notification", "description": "User notifications" },
+    "/messages/{messageId}": { "schema": "Message", "description": "Mentorship messages" },
+    "/jobApplications/{applicationId}": { "schema": "JobApplication", "description": "Job applications submitted by learners" },
+    "/metadata/{docId}": { "schema": "Metadata", "description": "System metadata" }
+  }
+}

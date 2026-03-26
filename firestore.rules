@@ -1,0 +1,192 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the user is an admin
+    function isAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.email == "adminemis@gmail.com" && request.auth.token.email_verified == true) || 
+        (request.auth.token.email == "josephgathura@gmail.com" && request.auth.token.email_verified == true) || 
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    function isTrainer() {
+      return hasRole('trainer') || isAdmin();
+    }
+
+    function isEmployer() {
+      return hasRole('employer') || isAdmin();
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{uid} {
+      // Allow user to read their own profile, or admins/trainers to read learner lists
+      allow read: if isAuthenticated() && (
+        isOwner(uid) || 
+        isAdmin() || 
+        isTrainer() || 
+        isEmployer()
+      );
+      
+      allow create: if isAuthenticated() && (isOwner(uid) || isAdmin());
+      
+      allow update: if isAuthenticated() && (
+        isAdmin() || 
+        (isOwner(uid) && (
+          request.resource.data.role == resource.data.role || 
+          !('isProfileComplete' in resource.data) || 
+          resource.data.isProfileComplete == false
+        ))
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /learnerProfiles/{uid} {
+      allow read: if isAuthenticated() && (isOwner(uid) || isAdmin() || isTrainer() || isEmployer());
+      allow write: if isAuthenticated() && (isOwner(uid) || isAdmin() || isTrainer());
+    }
+
+    match /mentorProfiles/{uid} {
+      allow read: if isAuthenticated() && (isOwner(uid) || isAdmin() || isTrainer() || isEmployer());
+      allow write: if isAuthenticated() && (isOwner(uid) || isAdmin());
+    }
+
+    match /employerProfiles/{uid} {
+      allow read: if isAuthenticated() && (isOwner(uid) || isAdmin() || isTrainer() || isEmployer());
+      allow write: if isAuthenticated() && (isOwner(uid) || isAdmin());
+    }
+
+    match /courses/{courseId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isTrainer();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && (resource == null || request.auth.uid == resource.data.userId);
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    match /jobs/{jobId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isEmployer();
+    }
+    
+    match /surveys/{surveyId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isTrainer();
+    }
+    
+    match /surveyResponses/{responseId} {
+      allow read: if isAdmin() || isTrainer() || (isAuthenticated() && (resource == null || request.auth.uid == resource.data.learnerId));
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.learnerId;
+    }
+
+    match /classes/{classId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() || isTrainer();
+      allow update: if isAdmin() || isTrainer() || (isAuthenticated() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enrolledLearners']));
+      allow delete: if isAdmin() || isTrainer();
+    }
+
+    match /assignments/{assignmentId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isTrainer();
+    }
+
+    match /tests/{testId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isTrainer();
+    }
+
+    match /certificates/{certificateId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isTrainer();
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isTrainer();
+    }
+
+    match /mentorships/{mentorshipId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() || 
+        resource == null || 
+        request.auth.uid == resource.data.mentorId || 
+        request.auth.uid == resource.data.menteeId
+      );
+      allow create: if isAuthenticated() && (
+        (request.auth.uid == request.resource.data.mentorId || request.auth.uid == request.resource.data.menteeId) &&
+        request.resource.data.status == 'requested'
+      );
+      allow update: if isAuthenticated() && (
+        isAdmin() || 
+        (request.auth.uid == resource.data.mentorId && (
+          (resource.data.status == 'requested' && (request.resource.data.status == 'active' || request.resource.data.status == 'declined')) ||
+          (resource.data.status == 'active' && request.resource.data.status == 'completed')
+        )) ||
+        (request.auth.uid == resource.data.menteeId && resource.data.status == 'active' && request.resource.data.status == 'completed')
+      );
+    }
+
+    match /messages/{messageId} {
+      allow read: if isAuthenticated() && (
+        resource == null || 
+        request.auth.uid == resource.data.senderId || 
+        request.auth.uid == resource.data.receiverId
+      );
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.senderId;
+    }
+
+    match /jobApplications/{applicationId} {
+      allow read: if isAuthenticated() && (
+        isAdmin() || 
+        isEmployer() || 
+        resource == null || 
+        request.auth.uid == resource.data.learnerId
+      );
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.learnerId;
+      allow update: if isAuthenticated() && (request.auth.uid == resource.data.learnerId || isAdmin() || isEmployer());
+      allow delete: if isAdmin();
+    }
+
+    match /resources/{resourceId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isTrainer();
+    }
+
+    match /metadata/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}
